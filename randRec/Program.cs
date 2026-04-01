@@ -74,9 +74,6 @@ namespace randRec
                 }
                 Console.WriteLine($"Number of records: {result.Count} HashSet без Linq: {stopwatch.ElapsedMilliseconds} мс");
             }            
-
-            GC.Collect();
-            GC.WaitForFullGCApproach();
         }
     }
 }
