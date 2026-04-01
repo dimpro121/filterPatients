@@ -1,5 +1,6 @@
 ﻿using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Net.Http.Headers;
 
 namespace randRec
 {
@@ -73,7 +74,52 @@ namespace randRec
                     }
                 }
                 Console.WriteLine($"Number of records: {result.Count} HashSet без Linq: {stopwatch.ElapsedMilliseconds} мс");
-            }            
+            }
+
+            //---------------------------------------------------------------
+            {
+                stopwatch = Stopwatch.StartNew();
+                var thresholdDate = new DateTime(2017, 01, 01);
+                var patientIds = new HashSet<int>(500000);
+
+                var patientsHash = patients.ToDictionary(p => p.Id, p => p as dynamic);
+
+                var result = new List<dynamic>(patientIds.Count);
+
+                foreach (var reception in receptions)
+                {
+                    if (reception.ReceptionStart >= thresholdDate) continue;
+
+                    if (patientsHash.ContainsKey(reception.PatientId))
+                    {
+                        result.Add(patientsHash.GetValueOrDefault(reception.PatientId));
+                        patientsHash.Remove(reception.PatientId);
+                    }
+                }
+
+                Console.WriteLine($"Number of records: {result.Count} Dictionary: {stopwatch.ElapsedMilliseconds} мс");
+            }
+
+            //---------------------------------------------------------------
+            {
+                stopwatch = Stopwatch.StartNew();
+
+                var thresholdDate = new DateTime(2017, 01, 01);
+                var patientIds = new ConcurrentBag<int>();
+
+                Parallel.ForEach(receptions, reception =>
+                {
+                    if (reception.ReceptionStart < thresholdDate)
+                    {
+                        patientIds.Add(reception.PatientId);
+                    }
+                });
+
+                var patientWithFilter = patientIds.Distinct().ToHashSet();
+                var result = patients.Where(i => patientWithFilter.Contains(i.Id)).ToList();
+
+                Console.WriteLine($"Number of records: {result.Count} Parallel: {stopwatch.ElapsedMilliseconds} мс");
+            }
         }
     }
 }
